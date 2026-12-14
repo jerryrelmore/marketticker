@@ -3,6 +3,8 @@
   <schema id="org.gnome.shell.extensions.marketticker" path="/org/gnome/shell/extensions/marketticker/">
     <key name="symbols" type="s"><default>'^GSPC, ^DJI, ^IXIC'</default><summary>Watchlist</summary></key>
     <key name="panel-position" type="s"><choices><choice value="left"/><choice value="center"/><choice value="right"/></choices><default>'left'</default></key>
+    <key name="widget-location" type="s"><choices><choice value="dock"/><choice value="panel"/></choices><default>'dock'</default><summary>Widget location</summary></key>
+    <key name="dock-end" type="s"><choices><choice value="left"/><choice value="right"/></choices><default>'left'</default><summary>Dock end</summary></key>
     <key name="show-price" type="b"><default>false</default></key>
     <key name="rotate" type="b"><default>true</default></key>
     <key name="rotate-seconds" type="i"><range min="5" max="120"/><default>10</default></key>
