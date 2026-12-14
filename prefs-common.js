@@ -33,6 +33,8 @@ function buildPrefs(window, settings) {
         ['left','right'],['Left','Right']);
     const positions = ['left','center','right']; const position = new Adw.ComboRow({title:'Panel position',subtitle:'Choose where the ticker appears.',model:Gtk.StringList.new(['Left','Center','Right']),selected:Math.max(0,positions.indexOf(settings.get_string('panel-position')))});
     position.connect('notify::selected',()=>{ if (positions[position.selected]) settings.set_string('panel-position',positions[position.selected]); }); panel.add(position);
+    toggle(panel,'show-background-chart','Background trend line','Show the current symbol’s intraday chart behind the ticker text.');
+    spin(panel,'background-chart-opacity','Trend line opacity','Transparency of the background chart, in percent.',10,80,5);
     toggle(panel,'show-price','Display price','Show the price alongside the daily percentage change.');
     toggle(panel,'rotate','Rotate watchlist','Cycle through symbols automatically while the menu is closed.');
     spin(panel,'rotate-seconds','Rotation interval','Seconds between symbols.',5,120,1);
