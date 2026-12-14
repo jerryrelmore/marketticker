@@ -21,6 +21,16 @@ function buildPrefs(window, settings) {
         const row = new Adw.ActionRow({title,subtitle}); const control = Gtk.SpinButton.new_with_range(min,max,step); control.set_value(settings.get_int(key)); control.valign = Gtk.Align.CENTER;
         control.connect('value-changed',()=>settings.set_int(key,control.get_value_as_int())); row.add_suffix(control); group.add(row);
     }
+    function choice(key, title, subtitle, values, labels) {
+        const row = new Adw.ComboRow({title, subtitle, model:Gtk.StringList.new(labels),
+            selected:Math.max(0,values.indexOf(settings.get_string(key)))});
+        row.connect('notify::selected', () => { if (values[row.selected]) settings.set_string(key,values[row.selected]); });
+        panel.add(row);
+    }
+    choice('widget-location','Widget location','Use the bottom Ubuntu Dock when available; otherwise use the top panel.',
+        ['dock','panel'],['Bottom dock','Top panel']);
+    choice('dock-end','Dock end','Choose the left or right end of the bottom dock.',
+        ['left','right'],['Left','Right']);
     const positions = ['left','center','right']; const position = new Adw.ComboRow({title:'Panel position',subtitle:'Choose where the ticker appears.',model:Gtk.StringList.new(['Left','Center','Right']),selected:Math.max(0,positions.indexOf(settings.get_string('panel-position')))});
     position.connect('notify::selected',()=>{ if (positions[position.selected]) settings.set_string('panel-position',positions[position.selected]); }); panel.add(position);
     toggle(panel,'show-price','Display price','Show the price alongside the daily percentage change.');
