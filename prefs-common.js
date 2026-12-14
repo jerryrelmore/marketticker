@@ -27,7 +27,7 @@ function buildPrefs(window, settings) {
         row.connect('notify::selected', () => { if (values[row.selected]) settings.set_string(key,values[row.selected]); });
         panel.add(row);
     }
-    choice('widget-location','Widget location','Use the bottom Ubuntu Dock when available; otherwise use the top panel.',
+    choice('widget-location','Widget location','Show on every available bottom dock; otherwise use the top panel.',
         ['dock','panel'],['Bottom dock','Top panel']);
     choice('dock-end','Dock end','Choose the left or right end of the bottom dock.',
         ['left','right'],['Left','Right']);
