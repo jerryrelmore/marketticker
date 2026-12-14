@@ -12,3 +12,21 @@ assert.equal(call(`parseQuote('AAPL',${payload(102,100)}).points.length`),3);
 assert.throws(()=>call(`parseQuote('AAPL',${payload(100,0)})`),/Missing/);
 assert.throws(()=>call(`parseQuote('BAD',{chart:{result:null,error:{}}})`),/No market/);
 console.log('9 quote/parser assertions passed');
+
+{
+    const vm = require('node:vm');
+    const fs = require('node:fs');
+    const ui = fs.readFileSync('ui.js','utf8');
+    const helper = ui.slice(ui.indexOf('function findBottomDock('),ui.indexOf('class MarketTicker {'));
+    const find = vm.runInNewContext(helper+'; findBottomDock', {St:{Side:{BOTTOM:2}}});
+    const assert = require('node:assert/strict');
+    const container = {insert_child_at_index() {}};
+    const dock = (position, monitorIndex) => ({name:'dashtodockContainer',_position:position,monitorIndex,dash:{_container:container}});
+    const left = dock(3,0), bottom = dock(2,1), primary = dock(2,0);
+    const root = (...children) => ({get_children:()=>children});
+    assert.equal(find(root(left),0),null);
+    assert.equal(find(root(bottom,root(primary)),0).dock,primary);
+    assert.equal(find(root(bottom),0).dock,bottom);
+    assert.equal(find(root({name:'dashtodockContainer',_position:2}),0),null);
+    console.log('Dock discovery: 4 tests passed');
+}
