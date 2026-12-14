@@ -1,4 +1,4 @@
-# MarketTicker v0.2.1
+# MarketTicker v0.2.2
 A Windows 11-inspired GNOME Shell market ticker with a native popup watchlist, green/red changes, intraday sparklines, rotation and settings. Not affiliated with Microsoft or Yahoo.
 
 ## Install from GitHub
@@ -23,6 +23,9 @@ Extract the outer archive, open a terminal in the extracted directory and run `.
 
 Manual installation: `gnome-extensions install --force dist/marketticker-modern.zip` (replace modern with legacy for GNOME 42–44), log out/in and enable as above. Preferences: `gnome-extensions prefs marketticker@local`. ## Bottom dock integration (experimental)
 The default location is now the bottom Ubuntu Dock (also supports compatible Dash to Dock layouts). Set Ubuntu Settings > Appearance > Dock > Position on screen to Bottom. The ticker appears at the left end by default; choose Right or Top panel in MarketTicker preferences. The original panel item is hidden only while the dock widget is attached. If the dock is absent, vertical or has an incompatible actor structure, the top panel is used automatically. The extension retries detection every two seconds, handles dock recreation, and does not modify dock files or app favorites. Every compatible bottom dock receives a synchronized ticker with its own popup. To show the dock on all screens, enable the all-displays setting in Ubuntu Dock. Monitor connections, disconnections and dock recreation are detected automatically; quote requests are shared across monitors. Clicking the native button opens the watchlist upward. Autohide is delegated to the dock. Crowded docks or small icon sizes may affect layout; the integration relies on private dock actor names and is not runtime-certified across GNOME 42–50.
+
+## Background trend line
+A translucent, line-only intraday chart appears behind the ticker's foreground labels, on every dock and the top-panel fallback. It uses the same five-minute prices as the watchlist popup and follows the active rotating symbol. Green/red indicates a gain/loss relative to the previous close; unchanged quotes are neutral gray. In Taskbar appearance, toggle Background trend line or adjust Trend line opacity (10–80%, default 35%). Enabled by default. The chart hides when fewer than two prices are available; stale quotes retain their last chart and existing stale marker. No extra network requests or animation loop.
 
 Defaults: S&P 500 (^GSPC), Dow Jones (^DJI), Nasdaq (^IXIC); 10-second rotation; 5-minute refresh; left position. Change symbols, rotation, refresh, price visibility and panel placement in settings. Maximum 12 symbols. Select ticker to open the watchlist. Refresh manually from its menu. Prices are in quote currency (index points may be labeled USD by provider); movement is relative to the previous session close. Asterisk/stale indicates a refresh failed and the last successful in-memory quote is retained. Quotes are not guaranteed live, and the provider may rate-limit or change its unofficial API. No API key; HTTPS sends your configured symbols to Yahoo Finance. No trade execution or financial advice. The widget retains quotes only while enabled; settings persist via GSettings.
 
