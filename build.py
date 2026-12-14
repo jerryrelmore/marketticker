@@ -6,7 +6,7 @@ for flavor,versions in [('legacy',list(range(42,45))),('modern',list(range(45,51
     path=root/'build'/flavor
     if path.exists(): shutil.rmtree(path)
     path.mkdir(parents=True,exist_ok=True)
-    metadata={'uuid':'marketticker@local','name':'MarketTicker','description':'Windows-inspired market ticker and watchlist with intraday charts.','version':1,'shell-version':[str(v) for v in versions],'settings-schema':'org.gnome.shell.extensions.marketticker'}
+    metadata={'uuid':'marketticker@local','name':'MarketTicker','description':'Windows-inspired market ticker and watchlist with intraday charts.','version':2,'shell-version':[str(v) for v in versions],'settings-schema':'org.gnome.shell.extensions.marketticker'}
     (path/'metadata.json').write_text(json.dumps(metadata,indent=2)+'\n')
     if flavor=='legacy':
         head="""const {St, Clutter, GLib, Gio, Soup} = imports.gi;
