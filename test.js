@@ -62,3 +62,38 @@ console.log('9 quote/parser assertions passed');
     setRoot(); ticker.reconcileDock(); assert.equal(ticker.dockViews.size,0); assert.equal(visible,true);
     console.log('Multi-monitor dock discovery and lifecycle assertions passed');
 }
+
+{
+    const ui = fs.readFileSync('ui.js','utf8');
+    const ctx = vm.createContext({});
+    vm.runInContext(ui,ctx);
+    const draw=ctx.drawSparkline;
+    const calls=[];
+    const cr=new Proxy({}, {get:(_,method)=>(...args)=>calls.push([method,...args])});
+    const quote={percent:1,points:[100,103,101,104]};
+    assert.equal(draw(cr,100,30,quote,0.35,false),true);
+    assert.deepEqual(calls.find(c=>c[0]==='setSourceRGBA'),['setSourceRGBA',0.18,0.74,0.43,0.35]);
+    assert.equal(calls.filter(c=>c[0]==='stroke').length,1);
+    assert.equal(calls.filter(c=>c[0]==='fill').length,0);
+    calls.length=0;
+    assert.equal(draw(cr,100,30,{percent:-1,points:[103,100]},0.35,false),true);
+    assert.deepEqual(calls.find(c=>c[0]==='setSourceRGBA'),['setSourceRGBA',0.94,0.32,0.36,0.35]);
+    calls.length=0;
+    assert.equal(draw(cr,100,30,{percent:0,points:[100,100]},0.35,false),true);
+    assert.ok(calls.filter(c=>c[0]==='lineTo').every(c=>Number.isFinite(c[2])&&c[2]===15));
+    assert.equal(draw(cr,100,30,null),false);
+    assert.equal(draw(cr,100,30,{points:[100]}),false);
+    assert.equal(draw(cr,4,4,quote),false);
+    calls.length=0; draw(cr,75,35,quote);
+    assert.equal(calls.filter(c=>c[0]==='fill').length,1);
+    const area={visible:false,repaints:0,show(){this.visible=true;},hide(){this.visible=false;},queue_repaint(){this.repaints++;}};
+    const state={area,quote:null,opacity:0};
+    const update=ctx.updateTickerOverlay;
+    update(state,quote,true,0.35); assert.equal(area.visible,true); assert.equal(area.repaints,1);
+    update(state,quote,true,0.35); assert.equal(area.repaints,1);
+    update(state,quote,true,0.6); assert.equal(area.repaints,2);
+    update(state,quote,false,0.6); assert.equal(area.visible,false);
+    update(state,quote,true,0.6); assert.equal(area.repaints,3);
+    update(state,null,true,0.6); assert.equal(area.visible,false);
+    console.log('Background sparkline color, geometry, opacity, toggle and repaint assertions passed');
+}
