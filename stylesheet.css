@@ -1,0 +1,17 @@
+.mt-panel { spacing: 6px; padding: 0 3px; }
+.mt-icon { icon-size: 15px; }
+.mt-panel-change { font-weight: 600; }
+.mt-up { color: #39cc82; }
+.mt-down { color: #ff6b73; }
+.mt-flat { color: inherit; }
+.mt-body { width: 330px; spacing: 7px; padding: 4px 1px; }
+.mt-title { font-size: 17px; font-weight: bold; }
+.mt-subtitle { font-size: 10px; color: rgba(128,128,128,1); }
+.mt-card { spacing: 10px; padding: 10px; border-radius: 10px; background-color: rgba(128,128,128,0.12); border: 1px solid rgba(128,128,128,0.18); }
+.mt-name { font-size: 13px; font-weight: bold; }
+.mt-price { font-size: 14px; font-weight: bold; }
+.mt-change { font-size: 12px; font-weight: 600; }
+.mt-spark { width: 75px; height: 35px; }
+.mt-footer { font-size: 10px; color: rgba(128,128,128,1); }
+.mt-scroll { max-height: 360px; }
+.mt-cards { spacing: 7px; }
