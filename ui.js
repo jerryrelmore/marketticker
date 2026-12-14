@@ -23,6 +23,62 @@ function findBottomDocks(root) {
     visit(root,0);
     return candidates;
 }
+// Shared renderer for the popup and the translucent ticker background.
+function drawSparkline(cr, w, h, q, opacity = 1, fill = true) {
+    const data = q?.points;
+    if (!data || data.length < 2 || w < 8 || h < 8) return false;
+    const min = Math.min(...data), max = Math.max(...data), span = max - min;
+    if (!Number.isFinite(min) || !Number.isFinite(max)) return false;
+    const pad = 3;
+    const x = i => pad + i * (w - 2*pad)/(data.length-1);
+    const y = n => span ? h-pad-(n-min)*(h-2*pad)/span : h/2;
+    const rgb = q.percent > 0 ? [0.18,0.74,0.43] : q.percent < 0 ? [0.94,0.32,0.36] : [0.65,0.65,0.65];
+    if (fill) {
+        cr.setSourceRGBA(...rgb, 0.13*opacity);
+        cr.moveTo(x(0),h-pad);
+        data.forEach((n,i)=>cr.lineTo(x(i),y(n)));
+        cr.lineTo(x(data.length-1),h-pad); cr.closePath(); cr.fill();
+    }
+    cr.setSourceRGBA(...rgb,opacity);
+    cr.setLineWidth(fill ? 1.8 : 2.0);
+    cr.moveTo(x(0),y(data[0]));
+    data.slice(1).forEach((n,i)=>cr.lineTo(x(i+1),y(n)));
+    cr.stroke();
+    return true;
+}
+// A passive drawing layer behind the foreground text. No fixed dimensions;
+// the original labels still determine the preferred size of the ticker.
+function tickerOverlay(foreground) {
+    const actor = new St.Widget({layout_manager:new Clutter.BinLayout(),
+        clip_to_allocation:true, reactive:false, y_align:Clutter.ActorAlign.CENTER});
+    const area = new St.DrawingArea({reactive:false, x_expand:true, y_expand:true,
+        x_align:Clutter.ActorAlign.FILL, y_align:Clutter.ActorAlign.FILL});
+    const state = {actor, area, quote:null, opacity:0};
+    area.connect('repaint', a => {
+        const cr = a.get_context();
+        try {
+            const [w,h] = a.get_surface_size();
+            drawSparkline(cr,w,h,state.quote,state.opacity,false);
+        } finally { cr.$dispose(); }
+    });
+    area.hide();
+    actor.add_child(area);
+    actor.add_child(foreground);
+    return state;
+}
+function updateTickerOverlay(state, quote, enabled, opacity) {
+    const show = enabled && !!quote && quote.points.length >= 2;
+    const changed = state.quote !== quote || state.opacity !== opacity;
+    state.quote = quote;
+    state.opacity = opacity;
+    if (show) {
+        const wasVisible = state.area.visible;
+        state.area.show();
+        if (changed || !wasVisible) state.area.queue_repaint();
+    } else {
+        state.area.hide();
+    }
+}
 class MarketTicker {
     constructor(settings, openPrefs, uuid) {
         this.settings = settings; this.openPrefs = openPrefs; this.uuid = uuid;
@@ -30,14 +86,15 @@ class MarketTicker {
         this.dockViews = new Map();
         this.dockErrors = new Map();
         this.cancellable = new Gio.Cancellable();
-        this.session = new Soup.Session({timeout: 15, user_agent: 'MarketTicker/0.2.1 (GNOME Shell)'});
+        this.session = new Soup.Session({timeout: 15, user_agent: 'MarketTicker/0.2.2 (GNOME Shell)'});
         this.button = new PanelMenu.Button(0.5, 'MarketTicker', false);
         this.panel = new St.BoxLayout({style_class: 'mt-panel'});
         this.panelIcon = new St.Icon({icon_name:'view-statistics-symbolic', style_class:'system-status-icon mt-icon'});
         this.panelText = new St.Label({text:'Markets', y_align:Clutter.ActorAlign.CENTER});
         this.panelChange = new St.Label({text:'…', y_align:Clutter.ActorAlign.CENTER});
         this.panel.add_child(this.panelIcon); this.panel.add_child(this.panelText); this.panel.add_child(this.panelChange);
-        this.button.add_child(this.panel);
+        this.panelOverlay = tickerOverlay(this.panel);
+        this.button.add_child(this.panelOverlay.actor);
         this.content = new PopupMenu.PopupMenuSection(); this.button.menu.addMenuItem(this.content);
         this.refreshItem = this.button.menu.addAction('Refresh quotes', () => this.refresh());
         this.button.menu.addAction('MarketTicker settings', () => this.openPrefs());
@@ -107,7 +164,9 @@ class MarketTicker {
         const box = verticalBox({style_class:'mt-dock-labels', y_align:Clutter.ActorAlign.CENTER});
         const name = view.name = new St.Label({text:'Markets', style_class:'mt-dock-name'});
         const change = view.change = new St.Label({text:'…', style_class:'mt-panel-change'});
-        box.add_child(name); box.add_child(change); button.set_child(box);
+        box.add_child(name); box.add_child(change);
+        view.overlay = tickerOverlay(box);
+        button.set_child(view.overlay.actor);
         const menu = view.menu = new PopupMenu.PopupMenu(button, 0.5, St.Side.BOTTOM);
         Main.uiGroup.add_child(menu.actor); menu.actor.hide();
         const manager = view.manager = new PopupMenu.PopupMenuManager(button);
@@ -157,6 +216,13 @@ class MarketTicker {
         view.change.text = this.panelChange.text;
         view.change.style_class = this.panelChange.style_class;
         view.button.accessible_name = this.button.accessible_name;
+        this.updateBackground(view.overlay);
+    }
+    updateBackground(overlay) {
+        const symbol = this.symbols[this.index] || this.symbols[0];
+        updateTickerOverlay(overlay, this.quotes.get(symbol),
+            this.settings.get_boolean('show-background-chart'),
+            this.settings.get_int('background-chart-opacity') / 100);
     }
     startTimers() {
         this.stopTimers();
@@ -236,6 +302,7 @@ class MarketTicker {
         this.panelChange.text = q ? (q.percent > 0 ? '▲ ' : q.percent < 0 ? '▼ ' : '– ') + percent(q.percent) + (this.errors.has(symbol) ? ' *' : '') : (this.errors.has(symbol) ? 'N/A' : '…');
         this.panelChange.style_class = 'mt-panel-change mt-' + (q ? direction(q.percent) : 'flat');
         this.button.accessible_name = this.panelText.text + ' ' + this.panelChange.text;
+        this.updateBackground(this.panelOverlay);
         for (const view of this.dockViews.values()) this.renderDockView(view);
     }
     label(text, style) { return new St.Label({text, style_class:style, y_align:Clutter.ActorAlign.CENTER}); }
@@ -244,13 +311,8 @@ class MarketTicker {
         area.connect('repaint', actor => {
             const cr = actor.get_context();
             try {
-                const [w,h] = actor.get_surface_size(), data = q.points;
-                if (data.length < 2 || w < 8 || h < 8) return;
-                const min = Math.min(...data), max = Math.max(...data), span = max - min;
-                const pad = 3, x = i => pad + i * (w - 2*pad)/(data.length-1), y = n => span ? h-pad-(n-min)*(h-2*pad)/span : h/2;
-                const rgb = q.percent > 0 ? [0.18,0.74,0.43] : q.percent < 0 ? [0.94,0.32,0.36] : [0.65,0.65,0.65];
-                cr.setSourceRGBA(...rgb, 0.13); cr.moveTo(x(0),h-pad); data.forEach((n,i)=>cr.lineTo(x(i),y(n))); cr.lineTo(x(data.length-1),h-pad); cr.closePath(); cr.fill();
-                cr.setSourceRGBA(...rgb,1); cr.setLineWidth(1.8); cr.moveTo(x(0),y(data[0])); data.slice(1).forEach((n,i)=>cr.lineTo(x(i+1),y(n))); cr.stroke();
+                const [w,h] = actor.get_surface_size();
+                drawSparkline(cr,w,h,q);
             } finally { cr.$dispose(); }
         });
         return area;
