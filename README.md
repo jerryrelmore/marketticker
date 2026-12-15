@@ -1,6 +1,12 @@
 # MarketTicker v0.2.2
 A Windows 11-inspired GNOME Shell market ticker with a native popup watchlist, green/red changes, intraday sparklines, rotation and settings. Not affiliated with Microsoft or Yahoo.
 
+## Screenshot
+
+![MarketTicker v0.2.2 on the Ubuntu bottom dock, showing the Dow Jones price, daily percentage change, and translucent red intraday trend line.](docs/screenshots/dock-ticker.webp)
+
+*MarketTicker running on Ubuntu with the background trend line and price display enabled.*
+
 ## Install from GitHub
 
 Once the repository is published, authenticate with GitHub for private repository access (`gh auth login`, then `gh auth setup-git`) and run:
